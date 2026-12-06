@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Allo Police — Un clic, la police, la preuve</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0a0f1e;--card:#121a2e;--card2:#18223a;--line:#25314f;--txt:#eaf0ff;--mut:#93a1c0;--red:#e11d2e;--red2:#ff3b4e;--gold:#e8b93b;--green:#22c55e;--blue:#3b82f6;--orange:#f59e0b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#16203a,#0a0f1e 60%);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:78px}
+header{position:sticky;top:0;z-index:30;background:rgba(10,15,30,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#1d2a4a,#0f1830);display:grid;place-items:center;font-size:18px;border:1px solid #2b3a5e}
+.brand{font-weight:800;letter-spacing:.3px}
+.brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.2px}
+.zone{margin-left:auto;font-size:12px;background:#16233d;border:1px solid #2a3a5e;padding:6px 10px;border-radius:999px;color:#cfe0ff;display:flex;gap:6px;align-items:center}
+main{padding:14px;max-width:760px;margin:0 auto}
+.card{background:linear-gradient(180deg,#131d33,#101828);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:17px}
+h3{margin:0 0 8px;font-size:15px}
+p{margin:8px 0;color:#c9d5ef;line-height:1.5;font-size:14px}
+.mut{color:var(--mut);font-size:12.5px}
+.hide{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;background:#22304f;color:#eaf0ff;cursor:pointer;text-decoration:none}
+.btn.red{background:linear-gradient(180deg,#ff2d43,#c01022);box-shadow:0 8px 24px rgba(225,29,46,.35)}
+.btn.green{background:linear-gradient(180deg,#25d366,#128c4a)}
+.btn.gold{background:linear-gradient(180deg,#f3c74f,#c9922a);color:#201603}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:#cfe0ff}
+.btn.sm{padding:8px 12px;font-size:12.5px;border-radius:10px}
+.btn.block{width:100%}
+.bigcall{width:100%;border-radius:22px;padding:26px 18px;font-size:22px;font-weight:900;letter-spacing:.4px;position:relative;overflow:hidden;line-height:1.15}
+.bigcall small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:6px}
+.holdbar{position:absolute;left:0;bottom:0;height:5px;width:0;background:#fff;opacity:.9;transition:width .1s linear}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.tile b{font-size:14px}
+.tile span{font-size:12px;color:var(--mut)}
+.tile .ic{font-size:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea{width:100%;background:#0d1526;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;font-size:14px;font-family:inherit}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid var(--line);background:#0f1830;border-radius:999px;padding:9px 13px;font-size:13px;cursor:pointer}
+.chip.on{background:#2a1620;border-color:#7f1d2d;color:#ffd9df}
+.badge{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:#1b2740;border:1px solid #2b3a5e;color:#cfe0ff;margin-right:4px}
+.badge.red{background:#3a1218;border-color:#7f1d2d;color:#ffc2ca}
+.badge.orange{background:#3a2a10;border-color:#8a6420;color:#ffe0a3}
+.badge.green{background:#0f2e1c;border-color:#1f6b3f;color:#b6f3cf}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(10,15,30,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 6px 10px;backdrop-filter:blur(8px)}
+nav button{background:none;border:0;color:var(--mut);font-size:11px;display:flex;flex-direction:column;gap:3px;align-items:center;padding:6px 2px}
+nav button .ic{font-size:19px}
+nav button.on{color:#fff}
+#map{height:340px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#12203a;border:1px solid #2d4370;color:#eaf0ff;padding:12px 16px;border-radius:12px;font-size:13px;z-index:99;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:92%;text-align:center}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:10px;align-items:flex-start;background:#0f1830;border:1px solid var(--line);border-radius:12px;padding:10px}
+.item b{font-size:13.5px}
+.foot{text-align:center;color:#5f6f92;font-size:11px;margin:22px 0 6px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f1830;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat{background:#0f1830;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:11px;color:var(--mut)}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🚔</div>
+  <div class="brand">Allo Police<small>Un clic, la police, la preuve</small></div>
+  <div class="zone" id="zoneBadge">📍 Localisation…</div>
+</header>
+
+<main>
+  <section id="s-home">
+    <div class="card" style="text-align:center">
+      <div class="mut" id="zoneLine">Détection de votre zone…</div>
+      <button class="btn red bigcall" id="callBtn" style="margin-top:12px">APPELER LA POLICE<small id="callNum">Appui long 2 secondes</small><span class="holdbar" id="holdbar"></span></button>
+      <p class="mut" style="margin-top:10px">Appui long pour éviter les appels accidentels. L'appel passe par le réseau GSM, sans internet.</p>
+      <div class="row" style="justify-content:center;margin-top:6px">
+        <a class="btn ghost sm hide" id="altCall" href="tel:117">Appeler le 117 en secours</a>
+        <button class="btn ghost sm" id="callKin">📞 Appeler un proche</button>
+        <button class="btn ghost sm" id="discreetBtn">🤫 Mode discret</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="tile" data-go="report"><span class="ic">🐒</span><b>Signaler un faux singe</b><span>Position, type, photo</span></div>
+      <div class="tile" data-go="map"><span class="ic">🗺️</span><b>Carte des zones</b><span>Points chauds 24 h</span></div>
+      <div class="tile" data-go="contacts"><span class="ic">👥</span><b>Mes proches</b><span>3 contacts de confiance</span></div>
+      <div class="tile" data-go="guide"><span class="ic">📚</span><b>Conseils & annuaire</b><span>Numéros verts</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Derniers signalements</h3>
+      <div class="list" id="lastList"><p class="mut">Aucun signalement enregistré.</p></div>
+    </div>
+  </section>
+
+  <section id="s-report" class="hide">
+    <div class="card">
+      <h2>🐒 Signaler un faux singe</h2>
+      <p class="mut">Position et heure capturées automatiquement. Anonymat possible.</p>
+      <label>Type de fait</label>
+      <div class="chips" id="typeChips">
+        <div class="chip" data-t="Vol">Vol</div>
+        <div class="chip" data-t="Agression">Agression</div>
+        <div class="chip" data-t="Racket">Racket</div>
+        <div class="chip" data-t="Groupe armé">Groupe armé</div>
+        <div class="chip" data-t="Autre">Autre</div>
+      </div>
+      <label>Description</label>
+      <textarea id="rDesc" rows="3" placeholder="Ce que vous avez vu, nombre de personnes, direction de fuite…"></textarea>
+      <label>Photo / vidéo (facultatif)</label>
+      <input id="rFile" type="file" accept="image/*" capture="environment">
+      <div class="sw" style="margin-top:12px"><span>Signaler anonymement</span><input type="checkbox" id="rAnon" style="width:auto"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn red block" id="sendReport">ENVOYER LE SIGNALEMENT</button>
+      </div>
+      <p class="mut" id="rPos">📍 Position en cours…</p>
+    </div>
+  </section>
+
+  <section id="s-map" class="hide">
+    <div class="card">
+      <h2>🗺️ Zones signalées</h2>
+      <div id="map"></div>
+      <div class="row" style="margin-top:10px">
+        <span class="badge red">🔴 élevé (≥3)</span><span class="badge orange">🟠 moyen (2)</span><span class="badge green">🟢 calme</span>
+        <button class="btn ghost sm" id="mapRefresh" style="margin-left:auto">Actualiser</button>
+      </div>
+      <h3 style="margin-top:14px">Points chauds (24 h)</h3>
+      <div class="list" id="hotList"><p class="mut">Aucune zone signalée.</p></div>
+    </div>
+  </section>
+
+  <section id="s-contacts" class="hide">
+    <div class="card">
+      <h2>👥 Contacts de confiance</h2>
+      <p class="mut">Ils reçoivent votre position par SMS en cas d'alerte.</p>
+      <label>Contact 1</label>
+      <div class="row"><input id="ct1" placeholder="+224 6.. .." style="flex:1"><button class="btn ghost sm" data-pick="0">📇 Importer</button><button class="btn sm" data-callct="0">Appeler</button></div><div class="mut" id="cn0"></div>
+      <label>Contact 2</label>
+      <div class="row"><input id="ct2" placeholder="+224 6.. .." style="flex:1"><button class="btn ghost sm" data-pick="1">📇 Importer</button><button class="btn sm" data-callct="1">Appeler</button></div><div class="mut" id="cn1"></div>
+      <label>Contact 3</label>
+      <div class="row"><input id="ct3" placeholder="+224 6.. .." style="flex:1"><button class="btn ghost sm" data-pick="2">📇 Importer</button><button class="btn sm" data-callct="2">Appeler</button></div><div class="mut" id="cn2"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn gold" id="saveContacts">Enregistrer</button>
+        <button class="btn ghost" id="sharePos">Partager ma position</button>
+      </div>
+      <p class="mut" style="margin-top:10px">Le partage ouvre votre application SMS avec un message prérempli ; l'envoi reste à votre main.</p>
+    </div>
+  </section>
+
+  <section id="s-guide" class="hide">
+    <div class="card">
+      <h2>📚 Numéros verts</h2>
+      <div class="list" id="numbersList"></div>
+    </div>
+    <div class="card">
+      <h2>Quand appeler ? Que dire ?</h2>
+      <p><b>1.</b> Donnez votre position précise : quartier, rue, repère visible.</p>
+      <p><b>2.</b> Décrivez le fait en une phrase : vol, agression, groupe armé.</p>
+      <p><b>3.</b> Indiquez le nombre de personnes et la direction de fuite.</p>
+      <p><b>4.</b> Ne raccrochez pas avant que l'agent vous y autorise.</p>
+      <p><b>5.</b> Si vous êtes en danger immédiat, éloignez-vous d'abord.</p>
+    </div>
+    <div class="card">
+      <h2>Guides</h2>
+      <p><b>Agression :</b> mettez-vous en sécurité, criez, rejoignez un lieu fréquenté, puis appelez.</p>
+      <p><b>Vol à l'arraché :</b> ne poursuivez pas, notez la direction et les vêtements, signalez.</p>
+      <p><b>Violence domestique :</b> appelez depuis un lieu sûr ; la plainte peut être déposée ensuite.</p>
+    </div>
+  </section>
+
+  <section id="s-admin" class="hide">
+    <div class="card">
+      <h2>🗂️ Tableau de bord police</h2>
+      <div id="adminGate">
+        <p class="mut">Accès réservé aux agents habilités.</p>
+        <label>Code agent</label><input id="adminCode" type="password" placeholder="Code">
+        <button class="btn" id="adminLogin" style="margin-top:10px">Ouvrir</button>
+      </div>
+      <div id="adminBody" class="hide">
+        <div class="row" style="margin-bottom:10px">
+          <div class="stat" style="flex:1"><b id="kTotal">0</b><span>Signalements</span></div>
+          <div class="stat" style="flex:1"><b id="kToday">0</b><span>Aujourd'hui</span></div>
+          <div class="stat" style="flex:1"><b id="kOpen">0</b><span>Non traités</span></div>
+        </div>
+        <div class="row" style="margin-bottom:10px">
+          <select id="fType" style="flex:1"><option value="">Tous les types</option><option>Appel d'urgence</option><option>Vol</option><option>Agression</option><option>Racket</option><option>Groupe armé</option><option>Autre</option></select>
+          <select id="fStatus" style="flex:1"><option value="">Tous les statuts</option><option>Reçu</option><option>En cours</option><option>Traité</option><option>Classé</option></select>
+        </div>
+        <div style="overflow:auto"><table id="adminTable"></table></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost sm" id="exportCsv">Exporter CSV</button>
+          <button class="btn ghost sm" id="clearAll">Vider la base locale</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">Allo Police — prototype · Edit By Idrisdev@2027</div>
+</main>
+
+<nav>
+  <button data-go="home" class="on"><span class="ic">🚨</span>Urgence</button>
+  <button data-go="report"><span class="ic">🐒</span>Signaler</button>
+  <button data-go="map"><span class="ic">🗺️</span>Carte</button>
+  <button data-go="admin"><span class="ic">🗂️</span>Police</button>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const KEY='allo_police_v1';
+const ZONES=[
+ {name:'Conakry',num:'117',lat:9.6412,lng:-13.5784},
+ {name:'Conakry — Centre opérationnel',num:'168',lat:9.5091,lng:-13.7122},
+ {name:'Kankan',num:'170',lat:10.3854,lng:-9.3057},
+ {name:"N'Zérékoré",num:'172',lat:7.7562,lng:-8.8179},
+ {name:'Labé',num:'173',lat:11.3182,lng:-12.2833},
+ {name:'Boké',num:'174',lat:10.9320,lng:-14.2990},
+ {name:'Kindia',num:'175',lat:10.0569,lng:-12.8658},
+ {name:'Mamou',num:'176',lat:10.3755,lng:-12.0915},
+ {name:'Faranah',num:'177',lat:10.0400,lng:-10.7450}
+];
+const DEFAULT={reports:[],contacts:[{name:'',num:''},{name:'',num:''},{name:'',num:''}],adminCode:'2027',policeWa:'',settings:{discreet:false}};
+let db=load(), pos=null, zone=null, map=null, markers=[], holdTimer=null, holdStart=0, mapReady=false;
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.reports){x.contacts=(x.contacts||[]).map(c=>typeof c==='string'?{name:'',num:c}:{name:c.name||'',num:c.num||''});while(x.contacts.length<3)x.contacts.push({name:'',num:''});return Object.assign(JSON.parse(JSON.stringify(DEFAULT)),x)}}catch(e){}return JSON.parse(JSON.stringify(DEFAULT))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function haversine(a,b,c,d){const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function nearest(lat,lng){let best=null,bd=1e12;ZONES.forEach(z=>{const d=haversine(lat,lng,z.lat,z.lng);if(d<bd){bd=d;best=z}});return{zone:best,dist:bd}}
+function fmt(d){const x=new Date(d);return x.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+
+function go(name){
+  ['home','report','map','contacts','guide','admin'].forEach(s=>{
+    const el=$('s-'+s); if(el) el.classList.toggle('hide',s!==name);
+  });
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  if(name==='map') setTimeout(initMap,80);
+  if(name==='report') capturePos(true);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function capturePos(showLine){
+  if(!navigator.geolocation){if(showLine)$('rPos').textContent='📍 Géolocalisation non disponible sur cet appareil.';return}
+  navigator.geolocation.getCurrentPosition(p=>{
+    pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};
+    const n=nearest(pos.lat,pos.lng);
+    zone=n.zone;
+    $('zoneBadge').textContent='📍 '+zone.name;
+    $('zoneLine').innerHTML='Zone détectée : <b>'+esc(zone.name)+'</b> — numéro <b>'+zone.num+'</b>';
+    $('callNum').textContent='Appui long · '+zone.num;
+    $('altCall').classList.toggle('hide',zone.num==='117');
+    if(showLine)$('rPos').textContent='📍 '+pos.lat.toFixed(5)+', '+pos.lng.toFixed(5)+' (±'+pos.acc+' m) · '+fmt(Date.now());
+    if(mapReady) refreshMap();
+  },e=>{
+    $('zoneBadge').textContent='📍 Conakry (par défaut)';
+    zone=ZONES[0];
+    $('zoneLine').innerHTML='Position indisponible — zone par défaut : <b>Conakry</b> (117).';
+    $('callNum').textContent='Appui long · 117';
+    if(showLine)$('rPos').textContent='📍 Position indisponible. Activez la localisation, ou signalez depuis votre quartier.';
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+
+function startHold(e){
+  e.preventDefault();
+  $('altCall').classList.toggle('hide', !zone || zone.num==='117');
+  holdStart=Date.now();
+  const bar=$('holdbar'); bar.style.width='0%';
+  holdTimer=setInterval(()=>{
+    const p=Math.min(100,(Date.now()-holdStart)/20);
+    bar.style.width=p+'%';
+    if(p>=100&&navigator.vibrate)navigator.vibrate(60);
+  },40);
+}
+function endHold(){
+  if(!holdStart)return;
+  const held=Date.now()-holdStart;holdStart=0;
+  if(holdTimer){clearInterval(holdTimer);holdTimer=null}
+  $('holdbar').style.width='0%';
+  if(held>=2000)doCall();
+}
+
+function doCall(){
+  const num=(zone&&zone.num)||'117';
+  const r={id:'AP-'+Date.now().toString(36).toUpperCase().slice(-6),type:'Appel d\'urgence',zone:(zone&&zone.name)||'Conakry',num,lat:pos?pos.lat:null,lng:pos?pos.lng:null,acc:pos?pos.acc:null,desc:'Appel depuis l\'application',status:'Reçu',date:new Date().toISOString(),anon:true,photo:''};
+  db.reports.unshift(r); save(); renderAll();
+  toast('Appel enregistré — '+num);
+  if(navigator.vibrate)navigator.vibrate([80,60,80]);
+  location.href='tel:'+num;
+  setTimeout(()=>{ if(document.visibilityState==='visible') toast('Si l\'appel n\'a pas abouti, utilisez le bouton 117 en secours.'); },4000);
+}
+
+function selectType(el){document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on')}
+
+function sendReport(){
+  const t=document.querySelector('#typeChips .chip.on');
+  if(!t){toast('Choisissez le type de fait.');return}
+  if(!pos){toast('Position non capturée : activez la localisation.');return}
+  const n=nearest(pos.lat,pos.lng);
+  const anon=$('rAnon').checked;
+  const r={id:'AP-'+Date.now().toString(36).toUpperCase().slice(-6),type:t.dataset.t,zone:n.zone.name,num:n.zone.num,lat:pos.lat,lng:pos.lng,acc:pos.acc,desc:$('rDesc').value.trim(),status:'Reçu',date:new Date().toISOString(),anon,photo:''};
+  const f=$('rFile').files[0];
+  const done=()=>{
+    db.reports.unshift(r);save();renderAll();
+    $('rDesc').value='';$('rFile').value='';$('rAnon').checked=false;
+    document.querySelectorAll('#typeChips .chip').forEach(c=>c.classList.remove('on'));
+    const txt='ALERTE ALLO POLICE — '+r.type+' à '+r.zone+' ('+fmt(r.date)+'). Position : https://maps.google.com/?q='+r.lat+','+r.lng+(r.desc?' — '+r.desc:'');
+    if(db.policeWa){window.open('https://wa.me/'+db.policeWa.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(txt),'_blank')}
+    toast('Signalement enregistré'+(db.policeWa?' et préparé pour WhatsApp police':''));
+    go('map');
+  };
+  if(f&&f.size<900000){const rd=new FileReader();rd.onload=()=>{r.photo=rd.result;done()};rd.readAsDataURL(f)}else done();
+}
+
+function riskLevel(){
+  const now=Date.now(),h24=24*3600*1000;
+  const pts=db.reports.filter(r=>r.lat&&now-new Date(r.date).getTime()<h24);
+  const groups=[];
+  pts.forEach(r=>{
+    let g=groups.find(x=>haversine(x.lat,x.lng,r.lat,r.lng)<350);
+    if(!g){g={lat:r.lat,lng:r.lng,items:[]};groups.push(g)}
+    g.items.push(r);
+  });
+  return groups.map(g=>{
+    const n=g.items.length, last=Math.max(...g.items.map(r=>new Date(r.date).getTime()));
+    const confirmed=g.items.filter(r=>now-new Date(r.date).getTime()<30*60*1000).length>=3;
+    return{lat:g.lat,lng:g.lng,count:n,level:n>=3?'élevé':(n===2?'moyen':'faible'),confirmed,last,zone:g.items[0].zone};
+  }).sort((a,b)=>b.count-a.count);
+}
+
+function initMap(){
+  if(!window.L){$('map').innerHTML='<div style="padding:16px;color:#93a1c0">Carte indisponible hors connexion. La liste des points chauds reste utilisable.</div>';return}
+  if(!map){
+    map=L.map('map',{zoomControl:true}).setView([9.6412,-13.5784],12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    mapReady=true;
+  }
+  refreshMap();
+}
+function refreshMap(){
+  if(!mapReady||!map)return;
+  markers.forEach(m=>map.removeLayer(m));markers=[];
+  if(pos)markers.push(L.circleMarker([pos.lat,pos.lng],{radius:7,color:'#3b82f6',fillColor:'#3b82f6',fillOpacity:.9}).addTo(map).bindPopup('Ma position'));
+  const groups=riskLevel();
+  groups.forEach(g=>{
+    const color=g.level==='élevé'?'#e11d2e':(g.level==='moyen'?'#f59e0b':'#22c55e');
+    markers.push(L.circle([g.lat,g.lng],{radius:260,color,weight:1,fillColor:color,fillOpacity:.18}).addTo(map));
+    markers.push(L.circleMarker([g.lat,g.lng],{radius:8,color,fillColor:color,fillOpacity:1}).addTo(map)
+      .bindPopup('<b>'+esc(g.zone)+'</b><br>'+g.count+' signalement(s) · 24 h<br>Niveau : '+g.level+(g.confirmed?'<br><b>Zone confirmée</b>':'')));
+  });
+  if(groups.length&&map){try{map.fitBounds(groups.map(g=>[g.lat,g.lng]),{padding:[40,40],maxZoom:13})}catch(e){}}
+  $('hotList').innerHTML=groups.length?groups.map(g=>'<div class="item"><div style="font-size:18px">'+(g.level==='élevé'?'🔴':(g.level==='moyen'?'🟠':'🟢'))+'</div><div><b>'+esc(g.zone)+'</b><br><span class="mut">'+g.count+' signalement(s) · dernier '+fmt(g.last)+(g.confirmed?' · zone confirmée':'')+'</span></div></div>').join(''):'<p class="mut">Aucune zone signalée sur les dernières 24 h.</p>';
+}
+
+function renderHome(){
+  const list=db.reports.slice(0,5);
+  $('lastList').innerHTML=list.length?list.map(r=>'<div class="item"><div style="font-size:18px">'+(r.type==='Appel d\'urgence'?'🚨':'🐒')+'</div><div><b>'+esc(r.type)+'</b> · '+esc(r.zone)+'<br><span class="mut">'+fmt(r.date)+' · '+esc(r.status)+'</span></div></div>').join(''):'<p class="mut">Aucun signalement enregistré.</p>';
+}
+function renderNumbers(){
+  $('numbersList').innerHTML=ZONES.map(z=>'<div class="item"><div style="font-size:18px">☎️</div><div><b>'+esc(z.name)+'</b><br><span class="mut">'+z.num+'</span></div><a class="btn sm ghost" style="margin-left:auto" href="tel:'+z.num+'">Appeler</a></div>').join('');
+}
+function renderContacts(){
+  [0,1,2].forEach(i=>{const c=db.contacts[i]||{name:'',num:''};$('ct'+(i+1)).value=c.num||'';$('cn'+i).textContent=c.name?'Contact : '+c.name:''});
+}
+function saveContacts(){
+  [0,1,2].forEach(i=>{const old=db.contacts[i]||{name:'',num:''};db.contacts[i]={name:old.name||'',num:$('ct'+(i+1)).value.trim()}});
+  save();toast('Contacts enregistrés');
+}
+async function pickContact(i){
+  if(!('contacts' in navigator && 'ContactsManager' in window)){toast('Import indisponible sur ce navigateur : saisissez le numéro.');return}
+  try{
+    const sel=await navigator.contacts.select(['name','tel'],{multiple:false});
+    if(!sel||!sel.length)return;
+    const c=sel[0];
+    db.contacts[i]={name:(c.name&&c.name[0])||'',num:(c.tel&&c.tel[0])||''};
+    save();renderContacts();toast('Contact importé : '+(db.contacts[i].name||db.contacts[i].num));
+  }catch(e){toast('Import annulé.')}
+}
+function callContact(i){
+  const c=db.contacts[i];
+  if(!c||!c.num){toast('Aucun numéro : importez ou saisissez-le.');return}
+  location.href='tel:'+c.num.replace(/[^0-9+]/g,'');
+}
+function sharePos(){
+  const c=db.contacts.map(x=>x&&x.num?x.num:'').filter(Boolean);
+  if(!c.length){toast('Enregistrez d\'abord un contact.');return}
+  if(!pos){toast('Position indisponible.');return}
+  const msg='Je suis ici : https://maps.google.com/?q='+pos.lat+','+pos.lng+' — Allo Police';
+  location.href='sms:'+c.join(',')+'?body='+encodeURIComponent(msg);
+}
+
+function renderAdmin(){
+  const ft=$('fType').value, fs=$('fStatus').value;
+  const rows=db.reports.filter(r=>(!ft||r.type===ft)&&(!fs||r.status===fs));
+  $('kTotal').textContent=db.reports.length;
+  const today=new Date().toDateString();
+  $('kToday').textContent=db.reports.filter(r=>new Date(r.date).toDateString()===today).length;
+  $('kOpen').textContent=db.reports.filter(r=>r.status==='Reçu'||r.status==='En cours').length;
+  $('adminTable').innerHTML='<tr><th>Réf.</th><th>Type / zone</th><th>Position</th><th>Statut</th></tr>'+
+    (rows.length?rows.map(r=>'<tr><td>'+esc(r.id)+'<br><span class="mut">'+fmt(r.date)+'</span></td><td>'+esc(r.type)+'<br><span class="mut">'+esc(r.zone)+'</span>'+(r.desc?'<br><span class="mut">'+esc(r.desc)+'</span>':'')+'</td><td>'+(r.lat?'<a style="color:#93c5fd" target="_blank" rel="noreferrer" href="https://maps.google.com/?q='+r.lat+','+r.lng+'">'+r.lat.toFixed(4)+', '+r.lng.toFixed(4)+'</a>':'—')+'</td><td><select data-id="'+r.id+'">'+['Reçu','En cours','Traité','Classé'].map(s=>'<option'+(r.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></td></tr>').join(''):'<tr><td colspan="4" class="mut">Aucun signalement.</td></tr>');
+  document.querySelectorAll('#adminTable select[data-id]').forEach(sel=>sel.onchange=()=>{
+    const r=db.reports.find(x=>x.id===sel.dataset.id);if(r){r.status=sel.value;save();renderAdmin();renderHome()}
+  });
+}
+function exportCsv(){
+  const head=['id','date','type','zone','numero','lat','lng','desc','statut'];
+  const lines=[head.join(';')].concat(db.reports.map(r=>[r.id,r.date,r.type,r.zone||'',r.num||'',r.lat||'',r.lng||'',(r.desc||'').replace(/;/g,','),r.status].join(';')));
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='signalements_allo_police.csv';a.click();
+}
+
+function renderAll(){renderHome();renderNumbers();renderContacts();renderAdmin();if(mapReady)refreshMap()}
+
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('callBtn').addEventListener('pointerdown',startHold);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('callBtn').addEventListener(ev,endHold));
+$('discreetBtn').onclick=()=>{document.body.style.background='#000';toast('Mode discret : écran noir. Appui long sur le bouton central pour appeler.');setTimeout(()=>{document.body.style.background=''},6000)};
+document.querySelectorAll('#typeChips .chip').forEach(c=>c.onclick=()=>selectType(c));
+$('sendReport').onclick=sendReport;
+$('saveContacts').onclick=saveContacts;
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pickContact(Number(b.dataset.pick)));
+document.querySelectorAll('[data-callct]').forEach(b=>b.onclick=()=>callContact(Number(b.dataset.callct)));
+$('callKin').onclick=()=>callContact(0);
+$('sharePos').onclick=sharePos;
+$('mapRefresh').onclick=()=>{capturePos(false);refreshMap();toast('Carte actualisée')};
+$('adminLogin').onclick=()=>{
+  if($('adminCode').value.trim()===db.adminCode){$('adminGate').classList.add('hide');$('adminBody').classList.remove('hide');renderAdmin()}
+  else toast('Code incorrect.');
+};
+$('fType').onchange=renderAdmin;$('fStatus').onchange=renderAdmin;
+$('exportCsv').onclick=exportCsv;
+$('clearAll').onclick=()=>{if(confirm('Supprimer tous les signalements de cet appareil ?')){db.reports=[];save();renderAll();toast('Base locale vidée')}};
+
+renderAll();
+capturePos(false);
+setInterval(()=>{if(document.visibilityState==='visible'&&mapReady)refreshMap()},60000);
+</script>
+</body>
+</html>
